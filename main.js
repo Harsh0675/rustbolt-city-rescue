@@ -10,6 +10,8 @@
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* no saved game */ }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } };
 
+  const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  const enter = touch ? '' : ' (Enter)';
   let s, screen = 'title', drawn = { x: 0, y: 0 }, morph = 0, flash = 0, shake = 0, clock = 0;
   let queued = null; // a tap made while still busy
   let goal = null;   // tile picked by clicking the map
@@ -129,14 +131,14 @@
         parent.appendChild(card);
       }
       parent = overlay;
-      add('button', 'Start shift (Enter)', 'go', start);
+      add('button', 'Start shift' + enter, 'go', start);
       if (save.best) add('p', 'Best shift: ' + save.best + ' rescued', 'small');
       if (save.shift > 1 || save.parts) add('button', 'New career', '', () => {
         Object.assign(save, blank()); store(); s = fresh(); show('title');
       });
     } else if (name === 'pause') {
       add('h2', 'Paused');
-      add('button', 'Resume (Enter)', 'go', start);
+      add('button', 'Resume' + enter, 'go', start);
       add('button', 'Restart shift', '', () => { s = fresh(); start(); });
     } else {
       const won = s.over === 'won', stars = Rust.stars(s);
@@ -154,7 +156,7 @@
         b.disabled = max || save.parts < Rust.price(level);
       }
       parent = overlay;
-      add('button', (won ? 'Next shift' : 'Try again') + ' (Enter)', 'go', () => { s = fresh(); show('title'); });
+      add('button', (won ? 'Next shift' : 'Try again') + enter, 'go', () => { s = fresh(); show('title'); });
     }
   }
   function row0(parent, tag, text) { const el = document.createElement(tag); el.textContent = text; parent.appendChild(el); }
@@ -212,18 +214,65 @@
   addEventListener('blur', () => { held.length = 0; queued = null; });
   document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play') show('pause'); });
 
+  // Tap or drag on the map. Fingers are imprecise, so a tap next to a person means that person.
+  let aiming = null;
+  function aim(e) {
+    const r = canvas.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width * Rust.W, fy = (e.clientY - r.top) / r.height * Rust.H;
+    let tile = { x: Math.floor(fx), y: Math.floor(fy) }, best = 1.2;
+    for (const p of s.people) {
+      const d = Math.hypot(p.x + 0.5 - fx, p.y + 0.5 - fy);
+      if (d < best) { best = d; tile = { x: p.x, y: p.y }; }
+    }
+    goal = tile;
+    queued = null;
+    if (s.form !== 'jet' && Rust.MAP[tile.y] && Rust.MAP[tile.y][tile.x] === '#') say(touch ? 'Rooftop! Tap Jet.' : 'Rooftop! Press 3 for Jet.');
+  }
   canvas.addEventListener('pointerdown', e => {
     if (screen !== 'play') return;
+    e.preventDefault();
     wake();
-    const r = canvas.getBoundingClientRect();
-    goal = { x: Math.floor((e.clientX - r.left) / r.width * Rust.W), y: Math.floor((e.clientY - r.top) / r.height * Rust.H) };
-    queued = null;
+    aiming = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+    aim(e);
   });
-  for (const b of document.querySelectorAll('[data-dir]')) {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.dir); });
-    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(end, () => release(b.dataset.dir));
+  canvas.addEventListener('pointermove', e => { if (e.pointerId === aiming && screen === 'play') aim(e); });
+  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { aiming = null; });
+
+  // The arrow pad follows the thumb, so sliding from one arrow to another turns without lifting.
+  const pad = $('pad');
+  let thumb = null, thumbDir = null;
+  function steer(e) {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const dir = el && el.dataset && el.dataset.dir;
+    if (!dir || dir === thumbDir) return;
+    if (thumbDir) release(thumbDir);
+    thumbDir = dir;
+    press(dir);
   }
-  for (const b of document.querySelectorAll('[data-form]')) b.onclick = () => { change(b.dataset.form); b.blur(); };
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    thumb = e.pointerId;
+    pad.setPointerCapture(thumb);
+    steer(e);
+  });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === thumb) steer(e); });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(end, e => {
+    if (e.pointerId !== thumb) return;
+    if (thumbDir) release(thumbDir);
+    thumb = thumbDir = null;
+  });
+  document.querySelector('main').addEventListener('contextmenu', e => e.preventDefault());
+  // Change on touch-down, so a form button works while the other thumb holds an arrow.
+  for (const b of document.querySelectorAll('[data-form]')) {
+    b.addEventListener('pointerdown', () => change(b.dataset.form));
+    b.onclick = () => { change(b.dataset.form); b.blur(); };
+  }
+  if (touch) {
+    $('pause').textContent = 'Pause';
+    for (const b of document.querySelectorAll('[data-form]')) b.textContent = b.textContent.replace(/^\d · /, '');
+    document.querySelector('p.hint').textContent = 'Tap or drag on the map to drive there, or use the arrows. Carry people to the orange HQ, which also recharges and repairs you. Only the robot clears fire and rubble; only the jet crosses the river and reaches rooftops.';
+  }
   $('pause').onclick = e => { togglePause(); e.target.blur(); };
   const labels = () => {
     $('mute').textContent = 'Sound: ' + (save.muted ? 'off' : 'on');
