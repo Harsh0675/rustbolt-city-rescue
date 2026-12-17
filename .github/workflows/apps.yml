@@ -17,6 +17,11 @@ jobs:
       - run: node --test
       - run: gradle assembleDebug --no-daemon
         working-directory: android
+      - name: Check the game is inside the APK
+        run: |
+          for f in index.html logic.js main.js; do
+            unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/$f | cmp - $f
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: rustbolt-android
@@ -34,6 +39,11 @@ jobs:
       - run: npm install
         working-directory: desktop
       - run: npm run dist
+        working-directory: desktop
+      - name: Check the game is inside the Windows app
+        run: |
+          $list = npx --yes @electron/asar list dist/win-unpacked/resources/app.asar
+          foreach ($f in 'index.html','logic.js','main.js') { if (-not ($list -contains "\game\$f")) { throw "missing $f" } }
         working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:
