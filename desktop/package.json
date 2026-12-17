@@ -1,0 +1,16 @@
+{
+  "name": "rustbolt",
+  "productName": "Rustbolt",
+  "version": "1.0.0",
+  "description": "Rustbolt: City Rescue",
+  "author": "Harsh0675",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --win portable --publish never" },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "io.github.harsh0675.rustbolt",
+    "files": ["main.js", "game/**"],
+    "win": { "target": "portable" },
+    "portable": { "artifactName": "Rustbolt.exe" }
+  }
+}

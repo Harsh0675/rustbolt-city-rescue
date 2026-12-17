@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+// The app ships the same game files as the website.
+def gameAssets = layout.buildDirectory.dir('game')
+tasks.register('copyGame', Copy) {
+    from(rootDir.parentFile) { include 'index.html', 'logic.js', 'main.js' }
+    into gameAssets
+}
+
+android {
+    namespace 'io.github.harsh0675.rustbolt'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.harsh0675.rustbolt'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets.main.assets.srcDirs = [gameAssets]
+}
+
+tasks.named('preBuild') { dependsOn 'copyGame' }
