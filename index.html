@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rustbolt: City Rescue</title>
+<meta name="claude:search" content="A browser rescue simulation game with a transforming robot that switches between robot, truck and jet. Save people, put out fires, clear rubble and upgrade between shifts. Top-down city, keyboard or touch controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Play Rustbolt: a free browser rescue game with a transforming robot, truck and jet.">
+<meta property="og:title" content="Rustbolt: City Rescue">
+<meta property="og:description" content="Transform between robot, truck and jet to save the city.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='6' width='22' height='20' rx='4' fill='%23e8722a'/%3E%3Crect x='9' y='11' width='14' height='5' fill='%233ff0d0'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14181f; color: #eef1f5; font: 15px/1.4 system-ui, sans-serif;
+         display: flex; justify-content: center; padding: 10px; }
+  main { width: 100%; max-width: clamp(520px, calc((100vh - 230px) * 1.42), 800px); }
+  h1 { margin: 0 0 6px; font-size: 20px; color: #ff9a3c; }
+  #hud { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
+  #hud label { display: flex; align-items: center; gap: 6px; }
+  meter { width: 90px; height: 14px; }
+  #stage { position: relative; }
+  canvas { display: block; width: 100%; border-radius: 8px; touch-action: none; }
+  #overlay { position: absolute; inset: 0; background: rgba(10, 13, 18, .9); border-radius: 8px;
+             display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+             gap: 8px; padding: 12px; text-align: center; overflow: auto; }
+  #overlay[hidden] { display: none; }
+  #overlay h2, #overlay p { margin: 0; }
+  .cards, .shop { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .card { width: 140px; padding: 6px; border: 1px solid #44506a; border-radius: 10px; background: #1b222d;
+          display: flex; flex-direction: column; align-items: center; font-size: 13px; }
+  .stars { font-size: 40px; color: #ffd23f; letter-spacing: 6px; }
+  .small { color: #a9b4c4; font-size: 13px; }
+  footer a { color: #ff9a3c; }
+  @media (max-width: 560px) {
+    #overlay { position: fixed; border-radius: 0; z-index: 2; }
+    .card { width: 96px; }
+  }
+  button { font: inherit; color: inherit; background: #2b3442; border: 2px solid #44506a;
+           border-radius: 8px; padding: 7px 14px; cursor: pointer; user-select: none; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.on, button.go { background: #ff9a3c; border-color: #ffc27d; color: #201204; font-weight: 600; }
+  #controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  #forms { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+  #pad { display: grid; grid-template-columns: repeat(3, 52px); grid-auto-rows: 42px; gap: 4px; touch-action: none; }
+  .hint { color: #a9b4c4; font-size: 13px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rustbolt: City Rescue</h1>
+  <div id="hud">
+    <label>Safety <meter id="safety" max="100" low="35" high="65" optimum="100"></meter></label>
+    <label>Energy <meter id="energy" low="25" high="60" optimum="200"></meter></label>
+    <label>Armor <meter id="health" max="100" low="50" high="75" optimum="100"></meter></label>
+    <span id="stats"></span>
+  </div>
+  <div id="stage">
+    <canvas id="city" width="800" height="560" aria-label="City map"></canvas>
+    <div id="overlay"></div>
+  </div>
+  <div id="controls">
+    <div id="forms">
+      <button data-form="robot">1 · Robot</button>
+      <button data-form="truck">2 · Truck</button>
+      <button data-form="jet">3 · Jet</button>
+      <button id="pause">Pause (P)</button>
+      <button id="mute">Sound: on</button>
+      <button id="music">Music: on</button>
+    </div>
+    <div id="pad">
+      <span></span><button data-dir="0,-1" aria-label="Up">▲</button><span></span>
+      <button data-dir="-1,0" aria-label="Left">◀</button><button data-dir="0,1" aria-label="Down">▼</button><button data-dir="1,0" aria-label="Right">▶</button>
+    </div>
+  </div>
+  <p class="hint">Move: WASD, arrows, or click or tap a spot on the map. Forms: 1, 2, 3. Carry people to the orange HQ, which also recharges and repairs you. Only the robot clears fire and rubble; only the jet crosses the river and reaches rooftops.</p>
+  <footer class="hint">An original game. <a href="https://github.com/Harsh0675/rustbolt-city-rescue">Source on GitHub</a></footer>
+</main>
+<script src="logic.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
