@@ -16,4 +16,7 @@ Open `index.html`. Tests: `node --test`.
 Plain JavaScript, canvas and Web Audio with no dependencies. Game rules are in `logic.js`, the screen in `main.js`.
 
 ## Android and Windows apps
-Built by the **Build apps** workflow: open the [Actions tab](https://github.com/Harsh0675/rustbolt-city-rescue/actions), pick the latest run and download `rustbolt-android` (APK) or `rustbolt-windows` (EXE). Both are unsigned test builds, so Android asks to allow the install and Windows may show a SmartScreen warning.
+- [Download for Android](https://github.com/Harsh0675/rustbolt-city-rescue/releases/latest/download/Rustbolt.apk) (APK)
+- [Download for Windows](https://github.com/Harsh0675/rustbolt-city-rescue/releases/latest/download/Rustbolt.exe) (EXE)
+
+Both are unsigned test builds, so Android asks to allow the install and Windows may show a SmartScreen warning.
